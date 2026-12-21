@@ -416,11 +416,22 @@
     }
 
     /* PDF buttons */
+        .schedule-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
     .schedule-actions {
       display: flex;
       flex-wrap: wrap;
+      justify-content: flex-end;
       gap: 8px;
-      margin-top: 8px;
+      margin-left: auto;
+      flex-shrink: 0;
+      max-width: 50%;
     }
 
     .pdf-btn {
