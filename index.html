@@ -390,6 +390,12 @@
       opacity: 0.55;
     }
 
+    /* Required classes are shown in bold */
+    .schedule-item.is-required .schedule-title,
+    .schedule-item.is-required .schedule-time {
+      font-weight: 800;
+    }
+
     /* Events with a link: the link covers the whole card */
     .schedule-item.has-link {
       cursor: pointer;
@@ -415,8 +421,8 @@
       inset: 0;
     }
 
-    /* PDF buttons */
-        .schedule-body {
+    /* Title on the left, PDF buttons on the right end of the same row */
+    .schedule-body {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -424,6 +430,7 @@
       min-width: 0;
     }
 
+    /* PDF buttons */
     .schedule-actions {
       display: flex;
       flex-wrap: wrap;
@@ -1039,12 +1046,13 @@
     }
 
     // 2. Daily schedule
-    // Schedule tab columns: Date, Schedule, Link, PDF
+    // Schedule tab columns: Date, Schedule, Link, PDF, Required
     // Put one day per row. In the Schedule cell, put one item per line
     // (Alt+Enter in Google Sheets on Windows, Cmd+Enter on Mac) or separate items with ;
-    // In the Link and PDF cells, put one line per item, in the same order as the items.
-    // Leave a blank line for an item that has no link or PDF.
+    // In the Link, PDF and Required cells, put one line per item, in the same order as the items.
+    // Leave a blank line (or type - ) for an item that has no link, PDF, or isn't required.
     // If a class has several PDFs, put them all on that item's line, separated by a space, comma, or |
+    // Type Required on the line of each required class and it will be shown in bold.
     // The same date can also appear on several rows; they are combined.
     // An item can start with a time or a time range, for example:
     //   8:00 AM - 9:00 AM Respiratory Lecture
@@ -1097,7 +1105,12 @@
         .filter(Boolean);
     }
 
-    let scheduleMap = new Map();   // "2026-12-16" -> [{ text, url, pdfs }, ...]
+    // A cell value of Required / Yes / True / X / Mandatory marks the class as required
+    function isRequired(value) {
+      return /^(required|req|mandatory|yes|y|true|x)$/i.test(String(value || "").trim());
+    }
+
+    let scheduleMap = new Map();   // "2026-12-16" -> [{ text, url, pdfs, required }, ...]
     let viewDate = startOfDay(new Date());
     let followToday = true;
 
@@ -1113,14 +1126,16 @@
           let iSched = findCol(headers, ["schedule", "events", "agenda", "classes", "activities", "plan"]);
           let iLink = findCol(headers, ["link", "links", "url", "linkurl", "website"]);
           let iPdf = findCol(headers, ["pdf", "pdfs", "pdflink", "pdflinks", "files", "handouts"]);
+          let iReq = findCol(headers, ["required", "req", "mandatory", "attendance"]);
 
-          // Headers not recognized: assume Date, Schedule, Link, PDF
+          // Headers not recognized: assume Date, Schedule, Link, PDF, Required
           if (iDate < 0 || iSched < 0) {
-            console.warn("Schedule tab headers not recognized. Expected: Date, Schedule, Link, PDF.");
+            console.warn("Schedule tab headers not recognized. Expected: Date, Schedule, Link, PDF, Required.");
             iDate = 0;
             iSched = 1;
             iLink = 2;
             iPdf = 3;
+            iReq = 4;
           }
 
           rows.slice(1).forEach(row => {
@@ -1132,12 +1147,14 @@
             const texts = splitLines(row[iSched]);
             const urls = iLink >= 0 ? splitLines(row[iLink]) : [];
             const pdfLines = iPdf >= 0 ? splitLines(row[iPdf]) : [];
+            const reqLines = iReq >= 0 ? splitLines(row[iReq]) : [];
 
             const items = texts
               .map((text, i) => ({
                 text,
                 url: safeUrl(urls[i]),
-                pdfs: splitPdfs(pdfLines[i])
+                pdfs: splitPdfs(pdfLines[i]),
+                required: isRequired(reqLines[i])
               }))
               .filter(it => it.text);
 
@@ -1180,7 +1197,8 @@
       const items = (scheduleMap.get(dateKey(viewDate)) || []).map(it => ({
         ...parseScheduleItem(it.text),
         url: it.url,
-        pdfs: it.pdfs
+        pdfs: it.pdfs,
+        required: it.required
       }));
 
       if (items.length === 0) {
@@ -1205,6 +1223,7 @@
           }
           if (!it.label) cls += " no-time";
           if (it.url) cls += " has-link";
+          if (it.required) cls += " is-required";
 
           // Title becomes a link if the event has one (the link covers the whole card)
           const titleHTML = it.url
