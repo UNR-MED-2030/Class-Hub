@@ -545,7 +545,7 @@
       inset: 0;
     }
 
-    /* Title on the left, PDF / PPT buttons on the right end of the same row */
+    /* Row layout: video button(s) on the left, title in the middle, PDF / PPT buttons on the right */
     .schedule-body {
       display: flex;
       align-items: center;
@@ -565,8 +565,8 @@
       max-width: 50%;
     }
 
-    .pdf-btn,
-    .ppt-btn {
+    /* PDF: outlined round pill */
+    .pdf-btn {
       position: relative;
       z-index: 1;
       display: inline-block;
@@ -581,10 +581,68 @@
       transition: background 0.15s ease, color 0.15s ease;
     }
 
-    .pdf-btn:hover,
-    .ppt-btn:hover {
+    .pdf-btn:hover {
       background: var(--accent);
       color: var(--bg);
+    }
+
+    /* PPT: solid filled square-cornered button, so it can't be mistaken for a PDF */
+    .ppt-btn {
+      position: relative;
+      z-index: 1;
+      display: inline-block;
+      background: var(--accent);
+      color: var(--bg);
+      border: 1px solid var(--accent);
+      border-radius: 5px;
+      padding: 3px 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-decoration: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .ppt-btn:hover {
+      background: transparent;
+      color: var(--accent);
+    }
+
+    /* Video: round film-icon button on the left, before the title */
+    .schedule-videos {
+      display: flex;
+      gap: 6px;
+      flex: none;
+    }
+
+    .video-btn {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 9px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .video-btn:hover {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .video-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
 
     .now-pill {
@@ -1191,12 +1249,12 @@
     }
 
     // 2. Daily schedule
-    // Schedule tab columns: Date, Schedule, Link, PDF, Required, PPT
+    // Schedule tab columns: Date, Schedule, Link, PDF, Required, PPT, Video
     // Put one day per row. In the Schedule cell, put one item per line
     // (Alt+Enter in Google Sheets on Windows, Cmd+Enter on Mac) or separate items with ;
-    // In the Link, PDF, PPT and Required cells, put one line per item, in the same order as the items.
-    // Leave a blank line (or type - ) for an item that has no link, PDF, PPT, or isn't required.
-    // If a class has several PDFs or PPTs, put them all on that item's line, separated by a space, comma, or |
+    // In the Link, PDF, PPT, Video and Required cells, put one line per item, in the same order as the items.
+    // Leave a blank line (or type - ) for an item that has no link, PDF, PPT, video, or isn't required.
+    // If a class has several PDFs, PPTs or videos, put them all on that item's line, separated by a space, comma, or |
     // Type Required on the line of each required class and it will be outlined.
     // The same date can also appear on several rows; they are combined.
     // An item can start with a time or a time range, for example:
@@ -1242,7 +1300,7 @@
       return { label: "", start: null, end: null, title: text };
     }
 
-    // Splits one line of the PDF / PPT cell into separate links (space, comma, or | between them)
+    // Splits one line of the PDF / PPT / Video cell into separate links (space, comma, or | between them)
     function splitPdfs(cell) {
       return String(cell || "")
         .split(/[\s,|]+/)
@@ -1255,7 +1313,7 @@
       return /^(required|req|mandatory|yes|y|true|x)$/i.test(String(value || "").trim());
     }
 
-    let scheduleMap = new Map();   // "2026-12-16" -> [{ text, url, pdfs, ppts, required }, ...]
+    let scheduleMap = new Map();   // "2026-12-16" -> [{ text, url, pdfs, ppts, videos, required }, ...]
     let viewDate = startOfDay(new Date());
     let followToday = true;
 
@@ -1273,16 +1331,18 @@
           let iPdf = findCol(headers, ["pdf", "pdfs", "pdflink", "pdflinks", "files", "handouts"]);
           let iReq = findCol(headers, ["required", "req", "mandatory", "attendance"]);
           let iPpt = findCol(headers, ["ppt", "ppts", "pptx", "powerpoint", "powerpoints", "slides"]);
+          let iVid = findCol(headers, ["video", "videos", "recording", "recordings", "videolink", "videolinks"]);
 
-          // Headers not recognized: assume Date, Schedule, Link, PDF, Required, PPT
+          // Headers not recognized: assume Date, Schedule, Link, PDF, Required, PPT, Video
           if (iDate < 0 || iSched < 0) {
-            console.warn("Schedule tab headers not recognized. Expected: Date, Schedule, Link, PDF, Required, PPT.");
+            console.warn("Schedule tab headers not recognized. Expected: Date, Schedule, Link, PDF, Required, PPT, Video.");
             iDate = 0;
             iSched = 1;
             iLink = 2;
             iPdf = 3;
             iReq = 4;
             iPpt = 5;
+            iVid = 6;
           }
 
           rows.slice(1).forEach(row => {
@@ -1296,6 +1356,7 @@
             const pdfLines = iPdf >= 0 ? splitLines(row[iPdf]) : [];
             const reqLines = iReq >= 0 ? splitLines(row[iReq]) : [];
             const pptLines = iPpt >= 0 ? splitLines(row[iPpt]) : [];
+            const vidLines = iVid >= 0 ? splitLines(row[iVid]) : [];
 
             const items = texts
               .map((text, i) => ({
@@ -1303,6 +1364,7 @@
                 url: safeUrl(urls[i]),
                 pdfs: splitPdfs(pdfLines[i]),
                 ppts: splitPdfs(pptLines[i]),
+                videos: splitPdfs(vidLines[i]),
                 required: isRequired(reqLines[i])
               }))
               .filter(it => it.text);
@@ -1348,6 +1410,7 @@
         url: it.url,
         pdfs: it.pdfs,
         ppts: it.ppts,
+        videos: it.videos,
         required: it.required
       }));
 
@@ -1389,10 +1452,23 @@
           const btns = fileBtns(it.pdfs, "pdf-btn", "PDF") + fileBtns(it.ppts, "ppt-btn", "PPT");
           const pdfHTML = btns ? `<div class="schedule-actions">${btns}</div>` : "";
 
+          // Film-icon button(s) on the left: one per recording, numbered if there are several
+          const filmIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg>`;
+          const videoHTML = it.videos && it.videos.length
+            ? `<div class="schedule-videos">${it.videos
+                .map((u, i) => {
+                  const n = it.videos.length > 1 ? i + 1 : "";
+                  const lbl = it.videos.length > 1 ? `Watch recording ${i + 1}` : "Watch recording";
+                  return `<a class="video-btn" href="${escapeHTML(u)}" target="_blank" rel="noopener noreferrer" title="${lbl}" aria-label="${lbl}">${filmIcon}${n}</a>`;
+                })
+                .join("")}</div>`
+            : "";
+
           return `
             <div class="${cls}">
               ${it.label ? `<div class="schedule-time">${escapeHTML(it.label)}</div>` : ""}
               <div class="schedule-body">
+                ${videoHTML}
                 <div class="schedule-title">${titleHTML}${pill}</div>
                 ${pdfHTML}
               </div>
@@ -1766,7 +1842,6 @@
     }
 
     // Suggestion box: sends the comment straight into the Google Form
-    // Replace PASTE_YOUR_ID_HERE with the number from your form's pre-filled link (entry.1234567890)
     const SUGGEST_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfEreyaR3Y9FLLNWXQpX9zJIvr_ZF4D9UHJiUTemOoA5UqqkA/formResponse";
     const SUGGEST_FIELD = "entry.1403779776";
 
