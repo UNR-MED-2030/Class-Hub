@@ -238,6 +238,114 @@
       outline-offset: 2px;
     }
 
+    /* Suggestion box (bottom-left corner) */
+    .suggest-box {
+      position: fixed;
+      left: 12px;
+      bottom: 12px;
+      z-index: 5;
+    }
+
+    .suggest-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .suggest-toggle:hover {
+      border-color: var(--accent);
+      background: var(--surface-hover);
+    }
+
+    .suggest-panel {
+      position: absolute;
+      left: 0;
+      bottom: 46px;
+      width: min(320px, calc(100vw - 24px));
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .suggest-panel[hidden] {
+      display: none;
+    }
+
+    .suggest-panel h3 {
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+
+    .suggest-panel p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .suggest-panel textarea {
+      width: 100%;
+      min-height: 90px;
+      resize: vertical;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 0.9rem;
+    }
+
+    .suggest-panel textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .suggest-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .suggest-send {
+      background: var(--accent);
+      color: var(--bg);
+      border: 0;
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .suggest-send:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .suggest-status {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .suggest-toggle:focus-visible,
+    .suggest-send:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
     .container {
       position: relative;
       z-index: 1;
@@ -390,7 +498,7 @@
       opacity: 0.55;
     }
 
-        /* Required classes: full outline in the theme color, tinted background, and a REQUIRED tag */
+    /* Required classes: full outline in the theme color, tinted background, and a REQUIRED tag */
     .schedule-item.is-required {
       border-color: var(--accent);
       border-left-width: 4px;
@@ -437,7 +545,7 @@
       inset: 0;
     }
 
-    /* Title on the left, PDF buttons on the right end of the same row */
+    /* Title on the left, PDF / PPT buttons on the right end of the same row */
     .schedule-body {
       display: flex;
       align-items: center;
@@ -446,7 +554,7 @@
       min-width: 0;
     }
 
-    /* PDF buttons */
+    /* PDF and PPT buttons */
     .schedule-actions {
       display: flex;
       flex-wrap: wrap;
@@ -457,7 +565,8 @@
       max-width: 50%;
     }
 
-    .pdf-btn {
+    .pdf-btn,
+    .ppt-btn {
       position: relative;
       z-index: 1;
       display: inline-block;
@@ -472,7 +581,8 @@
       transition: background 0.15s ease, color 0.15s ease;
     }
 
-    .pdf-btn:hover {
+    .pdf-btn:hover,
+    .ppt-btn:hover {
       background: var(--accent);
       color: var(--bg);
     }
@@ -667,6 +777,25 @@
       </svg>
     </button>
     <div class="theme-menu" id="theme-menu" role="group" aria-label="Theme colors" hidden></div>
+  </div>
+
+  <!-- Suggestion box -->
+  <div class="suggest-box" id="suggest-box">
+    <div class="suggest-panel" id="suggest-panel" hidden>
+      <h3>Suggestions Box</h3>
+      <p>Something you'd like added, removed, or any other concern. Anonymous.</p>
+      <textarea id="suggest-text" maxlength="2000" placeholder="Type your comment here..." aria-label="Your comment"></textarea>
+      <div class="suggest-actions">
+        <span class="suggest-status" id="suggest-status" role="status"></span>
+        <button class="suggest-send" id="suggest-send" type="button">Send</button>
+      </div>
+    </div>
+    <button class="suggest-toggle" id="suggest-toggle" type="button" aria-expanded="false" aria-controls="suggest-panel">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+      Suggestions
+    </button>
   </div>
 
   <!-- Christmas tree with presents -->
@@ -1062,13 +1191,13 @@
     }
 
     // 2. Daily schedule
-    // Schedule tab columns: Date, Schedule, Link, PDF, Required
+    // Schedule tab columns: Date, Schedule, Link, PDF, Required, PPT
     // Put one day per row. In the Schedule cell, put one item per line
     // (Alt+Enter in Google Sheets on Windows, Cmd+Enter on Mac) or separate items with ;
-    // In the Link, PDF and Required cells, put one line per item, in the same order as the items.
-    // Leave a blank line (or type - ) for an item that has no link, PDF, or isn't required.
-    // If a class has several PDFs, put them all on that item's line, separated by a space, comma, or |
-    // Type Required on the line of each required class and it will be shown in bold.
+    // In the Link, PDF, PPT and Required cells, put one line per item, in the same order as the items.
+    // Leave a blank line (or type - ) for an item that has no link, PDF, PPT, or isn't required.
+    // If a class has several PDFs or PPTs, put them all on that item's line, separated by a space, comma, or |
+    // Type Required on the line of each required class and it will be outlined.
     // The same date can also appear on several rows; they are combined.
     // An item can start with a time or a time range, for example:
     //   8:00 AM - 9:00 AM Respiratory Lecture
@@ -1113,7 +1242,7 @@
       return { label: "", start: null, end: null, title: text };
     }
 
-    // Splits one line of the PDF cell into separate links (space, comma, or | between them)
+    // Splits one line of the PDF / PPT cell into separate links (space, comma, or | between them)
     function splitPdfs(cell) {
       return String(cell || "")
         .split(/[\s,|]+/)
@@ -1126,7 +1255,7 @@
       return /^(required|req|mandatory|yes|y|true|x)$/i.test(String(value || "").trim());
     }
 
-    let scheduleMap = new Map();   // "2026-12-16" -> [{ text, url, pdfs, required }, ...]
+    let scheduleMap = new Map();   // "2026-12-16" -> [{ text, url, pdfs, ppts, required }, ...]
     let viewDate = startOfDay(new Date());
     let followToday = true;
 
@@ -1143,15 +1272,17 @@
           let iLink = findCol(headers, ["link", "links", "url", "linkurl", "website"]);
           let iPdf = findCol(headers, ["pdf", "pdfs", "pdflink", "pdflinks", "files", "handouts"]);
           let iReq = findCol(headers, ["required", "req", "mandatory", "attendance"]);
+          let iPpt = findCol(headers, ["ppt", "ppts", "pptx", "powerpoint", "powerpoints", "slides"]);
 
-          // Headers not recognized: assume Date, Schedule, Link, PDF, Required
+          // Headers not recognized: assume Date, Schedule, Link, PDF, Required, PPT
           if (iDate < 0 || iSched < 0) {
-            console.warn("Schedule tab headers not recognized. Expected: Date, Schedule, Link, PDF, Required.");
+            console.warn("Schedule tab headers not recognized. Expected: Date, Schedule, Link, PDF, Required, PPT.");
             iDate = 0;
             iSched = 1;
             iLink = 2;
             iPdf = 3;
             iReq = 4;
+            iPpt = 5;
           }
 
           rows.slice(1).forEach(row => {
@@ -1164,12 +1295,14 @@
             const urls = iLink >= 0 ? splitLines(row[iLink]) : [];
             const pdfLines = iPdf >= 0 ? splitLines(row[iPdf]) : [];
             const reqLines = iReq >= 0 ? splitLines(row[iReq]) : [];
+            const pptLines = iPpt >= 0 ? splitLines(row[iPpt]) : [];
 
             const items = texts
               .map((text, i) => ({
                 text,
                 url: safeUrl(urls[i]),
                 pdfs: splitPdfs(pdfLines[i]),
+                ppts: splitPdfs(pptLines[i]),
                 required: isRequired(reqLines[i])
               }))
               .filter(it => it.text);
@@ -1214,6 +1347,7 @@
         ...parseScheduleItem(it.text),
         url: it.url,
         pdfs: it.pdfs,
+        ppts: it.ppts,
         required: it.required
       }));
 
@@ -1246,12 +1380,14 @@
             ? `<a class="schedule-link" href="${escapeHTML(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(it.title)}</a>`
             : escapeHTML(it.title);
 
-          // One button per PDF: "PDF" for a single file, "PDF 1" / "PDF 2" / ... for several
-          const pdfHTML = it.pdfs && it.pdfs.length
-            ? `<div class="schedule-actions">${it.pdfs
-                .map((u, i) => `<a class="pdf-btn" href="${escapeHTML(u)}" target="_blank" rel="noopener noreferrer">PDF${it.pdfs.length > 1 ? " " + (i + 1) : ""}</a>`)
-                .join("")}</div>`
-            : "";
+          // One button per file: "PDF" / "PPT" for one file, "PDF 1" / "PPT 2" ... for several
+          const fileBtns = (urls, btnClass, label) =>
+            (urls || []).map((u, i) =>
+              `<a class="${btnClass}" href="${escapeHTML(u)}" target="_blank" rel="noopener noreferrer">${label}${urls.length > 1 ? " " + (i + 1) : ""}</a>`
+            ).join("");
+
+          const btns = fileBtns(it.pdfs, "pdf-btn", "PDF") + fileBtns(it.ppts, "ppt-btn", "PPT");
+          const pdfHTML = btns ? `<div class="schedule-actions">${btns}</div>` : "";
 
           return `
             <div class="${cls}">
@@ -1629,9 +1765,80 @@
       if (!reduceMotion) requestAnimationFrame(step);
     }
 
+    // Suggestion box: sends the comment straight into the Google Form
+    // Replace PASTE_YOUR_ID_HERE with the number from your form's pre-filled link (entry.1234567890)
+    const SUGGEST_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfEreyaR3Y9FLLNWXQpX9zJIvr_ZF4D9UHJiUTemOoA5UqqkA/formResponse";
+    const SUGGEST_FIELD = "entry.1403779776";
+
+    function initSuggestions() {
+      const box = document.getElementById("suggest-box");
+      const toggle = document.getElementById("suggest-toggle");
+      const panel = document.getElementById("suggest-panel");
+      const text = document.getElementById("suggest-text");
+      const send = document.getElementById("suggest-send");
+      const status = document.getElementById("suggest-status");
+      if (!box || !toggle || !panel || !text || !send || !status) return;
+
+      function setOpen(open) {
+        panel.hidden = !open;
+        toggle.setAttribute("aria-expanded", String(open));
+        if (open) text.focus();
+      }
+
+      toggle.addEventListener("click", () => setOpen(panel.hidden));
+
+      document.addEventListener("click", e => {
+        if (!box.contains(e.target)) setOpen(false);
+      });
+
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && !panel.hidden) {
+          setOpen(false);
+          toggle.focus();
+        }
+      });
+
+      send.addEventListener("click", async () => {
+        const comment = text.value.trim();
+        if (!comment) {
+          status.textContent = "Please type a comment first.";
+          return;
+        }
+
+        send.disabled = true;
+        status.textContent = "Sending...";
+
+        try {
+          const body = new URLSearchParams();
+          body.append(SUGGEST_FIELD, comment);
+
+          // no-cors: Google doesn't let pages read the reply, so a finished request counts as sent
+          await fetch(SUGGEST_FORM_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body
+          });
+
+          text.value = "";
+          status.textContent = "Thank you! Sent.";
+          setTimeout(() => {
+            status.textContent = "";
+            setOpen(false);
+          }, 1800);
+        } catch (err) {
+          console.error("Suggestion send error:", err);
+          status.textContent = "Couldn't send. Please try again.";
+        } finally {
+          send.disabled = false;
+        }
+      });
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
       initThemePicker();
       initSnow();
+      initSuggestions();
 
       // Category buttons are generated, so listen on their container
       const filterWrap = document.getElementById("category-filters");
